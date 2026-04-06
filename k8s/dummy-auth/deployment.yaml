@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dummy-auth
+  namespace: production
+  labels:
+    app: dummy-auth
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dummy-auth
+  template:
+    metadata:
+      labels:
+        app: dummy-auth
+    spec:
+      containers:
+        - name: dummy-auth
+          # Replace <YOUR_PROJECT_ID> with your actual GCP project ID before applying
+          image: asia-southeast1-docker.pkg.dev/lycanidas-zero/services/dummy-auth:latest
+          ports:
+            - containerPort: 8080
+          env:
+            # Non-secret config stays as plain env vars
+            - name: PORT
+              value: "8080"
+          envFrom:
+            # Pull ALL keys from the K8s Secret as environment variables.
+            # DB_PASSWORD and REDIS_PASSWORD become env vars in the container.
+            - secretRef:
+                name: dummy-auth-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /auth/healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /auth/healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 30

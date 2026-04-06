@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: haproxy-postgres-config
+  namespace: data-layer
+data:
+  haproxy.cfg: |
+    global
+      log stdout format raw local0
+      maxconn 100
+
+    defaults
+      log global
+      mode tcp
+      option tcplog
+      timeout connect 5s
+      timeout client  30s
+      timeout server  30s
+
+    # HAProxy polls the Patroni REST API on port 8008.
+    # Only the node returning HTTP 200 on /primary is the current write leader.
+    # Replica nodes return HTTP 503 on /primary, so they are never sent write traffic.
+    frontend postgres_frontend
+      bind *:5432
+      default_backend postgres_backend
+
+    backend postgres_backend
+      option httpchk GET /primary
+      http-check expect status 200
+      # Replace with actual terraform output values:
+      server node-1 10.0.0.6:5432 check port 8008 inter 2s fall 2 rise 2
+      server node-2 10.0.0.4:5432 check port 8008 inter 2s fall 2 rise 2
+      server node-3 10.0.0.5:5432 check port 8008 inter 2s fall 2 rise 2

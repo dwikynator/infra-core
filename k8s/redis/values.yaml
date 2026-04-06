@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Bitnami Redis Standalone — values.yaml
+# Docs: https://github.com/bitnami/charts/tree/main/bitnami/redis
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Deploy as standalone (single master, no replica).
+# Change to "replication" in the future for Sentinel HA.
+architecture: standalone
+
+auth:
+  # Enable password authentication. The password is stored in a Kubernetes Secret.
+  enabled: true
+  # Use an existing secret instead of hardcoding the password here.
+  # We will create the secret manually in the next step.
+  existingSecret: redis-auth
+  existingSecretPasswordKey: redis-password
+
+master:
+  # Resource limits — 1GB memory matches our design target.
+  # Requests are set low so the pod can be scheduled on small spot nodes.
+  resources:
+    requests:
+      memory: 128Mi
+      cpu: 50m
+    limits:
+      memory: 1Gi
+      cpu: 500m
+
+  persistence:
+    # A PersistentVolumeClaim is created to survive pod restarts.
+    # Data is preserved across Redis container restarts.
+    enabled: true
+    size: 2Gi
+    # Use GKE's default storage class (standard balanced PD)
+    storageClass: ""
+
+  # Redis configuration overrides
+  configuration: |
+    maxmemory 900mb
+    maxmemory-policy allkeys-lru
+    save ""
+    appendonly no
+
+commonLabels:
+  app.kubernetes.io/part-of: infra-core
+  environment: production

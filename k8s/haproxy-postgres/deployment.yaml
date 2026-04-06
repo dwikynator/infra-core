@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: haproxy-postgres
+  namespace: data-layer
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: haproxy-postgres
+  template:
+    metadata:
+      labels:
+        app: haproxy-postgres
+    spec:
+      containers:
+        - name: haproxy
+          image: haproxy:2.9-alpine
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: config
+              mountPath: /usr/local/etc/haproxy
+              readOnly: true
+          resources:
+            requests:
+              memory: 32Mi
+              cpu: 10m
+            limits:
+              memory: 128Mi
+              cpu: 200m
+      volumes:
+        - name: config
+          configMap:
+            name: haproxy-postgres-config

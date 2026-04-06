@@ -1,0 +1,62 @@
+# k8s/cloudflared/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: production
+  labels:
+    app: cloudflared
+spec:
+  # Run 2 replicas for high availability.
+  # Cloudflare automatically load-balances across all connected connectors.
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      containers:
+        - name: cloudflared
+          # Always pin to a specific version to avoid unexpected upgrades
+          image: cloudflare/cloudflared:2025.4.0
+          args:
+            - tunnel
+            - --no-autoupdate
+            - run
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: cloudflared-tunnel-token
+                  key: token
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          # The cloudflared binary does not expose an HTTP health endpoint
+          # by default. Use a process-level liveness check instead.
+          livenessProbe:
+            exec:
+              command:
+                - cloudflared
+                - tunnel
+                - info
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            failureThreshold: 3
+      # Spread replicas across nodes so a single node failure doesn't
+      # take down the ingress path.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: cloudflared
+      restartPolicy: Always

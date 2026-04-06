@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dummy-booking
+  namespace: production
+  labels:
+    app: dummy-booking
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dummy-booking
+  template:
+    metadata:
+      labels:
+        app: dummy-booking
+    spec:
+      containers:
+        - name: dummy-booking
+          # Replace <YOUR_PROJECT_ID> with your actual GCP project ID before applying
+          image: asia-southeast1-docker.pkg.dev/lycanidas-zero/services/dummy-booking:latest
+          ports:
+            - containerPort: 8081
+          env:
+            - name: PORT
+              value: "8081"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /booking/healthz
+              port: 8081
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /booking/healthz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 30
