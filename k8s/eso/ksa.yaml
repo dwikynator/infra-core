@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eso-ksa
+  namespace: external-secrets
+  annotations:
+    # This annotation is the Workload Identity bridge.
+    # Replace with the value from: terraform output eso_sa_email
+    iam.gke.io/gcp-service-account: eso-sa@lycanidas-zero.iam.gserviceaccount.com
